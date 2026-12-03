@@ -3,6 +3,12 @@
 Each version is the release of the same number on GitHub. Versions before
 0.5.1 were published as commits on `main` only, with no tag or release.
 
+## 0.5.3
+
+- Windows: every environment variable is read by its literal name. One
+  setting was read through a name built at run time, which the Claude plugin
+  directory reports as reading a credential. Behavior is unchanged.
+
 ## 0.5.2
 
 - SPEC.md: `SKINFLINT_TOOLS` now points to section 4.1 for the default tool

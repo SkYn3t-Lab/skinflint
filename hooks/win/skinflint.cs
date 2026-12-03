@@ -58,12 +58,11 @@ public static class Hook {
         so.Flush();
       }
     } catch (Exception e) {
-      if (Env("SKINFLINT_DEBUG") == "1") Console.Error.WriteLine(e);
+      if ((Environment.GetEnvironmentVariable("SKINFLINT_DEBUG") ?? "") == "1") Console.Error.WriteLine(e);
     }
     return 0;
   }
 
-  static string Env(string k) { return Environment.GetEnvironmentVariable(k) ?? ""; }
 
   static string Run(string hook) {
     MemoryStream ms = new MemoryStream();
@@ -100,12 +99,12 @@ public static class Hook {
   }
 
   static void Setup() {
-    string d = Env("CLAUDE_CONFIG_DIR");
-    if (d == "") d = Env("USERPROFILE") + "/.claude";
+    string d = (Environment.GetEnvironmentVariable("CLAUDE_CONFIG_DIR") ?? "");
+    if (d == "") d = (Environment.GetEnvironmentVariable("USERPROFILE") ?? "") + "/.claude";
     ClaudeDir = Strip(d);
     State = ClaudeDir + "/skinflint";
     Sess = State + "/sessions"; SpillDir = State + "/spill";
-    Plugin = Strip(Env("CLAUDE_PLUGIN_ROOT"));
+    Plugin = Strip((Environment.GetEnvironmentVariable("CLAUDE_PLUGIN_ROOT") ?? ""));
     try { Directory.CreateDirectory(Sess); Directory.CreateDirectory(SpillDir); } catch { }
     CanWrite = Directory.Exists(Sess);
     CanSpill = Directory.Exists(SpillDir);
@@ -349,9 +348,8 @@ public static class Hook {
 
   static string Cut300(string l) { return l.Length > 300 ? HeadBytes(l, 300) + "..." : l; }
 
-  static int Num(string k, int fb) {
-    string v = Env("SKINFLINT_" + k);
-    if (v.Length == 0 || v.Length > 9) return fb;
+  static int Num(string v, int fb) {
+    if (v == null || v.Length == 0 || v.Length > 9) return fb;
     foreach (char c in v) if (c < '0' || c > '9') return fb;
     int n = int.Parse(v);
     return n > 0 ? n : fb;
@@ -370,8 +368,8 @@ public static class Hook {
   // The user config, then the project's .claude/skinflint.json: a valid key
   // in the project file replaces the user's value for that key.
   static void LoadConfig() {
-    string dir = Env("XDG_CONFIG_HOME");
-    ConfigFile((dir != "" ? Strip(dir) : Slash(Env("APPDATA"))) + "/skinflint/config.json");
+    string dir = (Environment.GetEnvironmentVariable("XDG_CONFIG_HOME") ?? "");
+    ConfigFile((dir != "" ? Strip(dir) : Slash((Environment.GetEnvironmentVariable("APPDATA") ?? ""))) + "/skinflint/config.json");
     ConfigFile(".claude/skinflint.json");
   }
 
@@ -392,7 +390,7 @@ public static class Hook {
   }
 
   static string DefaultMode() {
-    string e = Lower(Env("SKINFLINT_DEFAULT_MODE"));
+    string e = Lower((Environment.GetEnvironmentVariable("SKINFLINT_DEFAULT_MODE") ?? ""));
     if (e == "on" || e == "off") return e;
     return CfgMode != "" ? CfgMode : "on";
   }
@@ -506,7 +504,7 @@ public static class Hook {
   // ---------- PostToolUse (4) ----------
 
   static string Compress() {
-    if (Mode != "on" || Env("SKINFLINT_COMPRESS") == "0") return "";
+    if (Mode != "on" || (Environment.GetEnvironmentVariable("SKINFLINT_COMPRESS") ?? "") == "0") return "";
     string tool = JStr(Root, "tool_name");
     if (!ToolOk(tool)) return "";
     Node resp = Get(Root, "tool_response");
@@ -521,7 +519,7 @@ public static class Hook {
 
     Tool = tool; SafeTool = Safe(tool); if (SafeTool == "") SafeTool = "tool";
     Tuid = Safe(JStr(Root, "tool_use_id"));
-    Max = Num("MAX_BYTES", 8000); Head = Num("HEAD_LINES", 60); Tail = Num("TAIL_LINES", 40);
+    Max = Num(Environment.GetEnvironmentVariable("SKINFLINT_MAX_BYTES"), 8000); Head = Num(Environment.GetEnvironmentVariable("SKINFLINT_HEAD_LINES"), 60); Tail = Num(Environment.GetEnvironmentVariable("SKINFLINT_TAIL_LINES"), 40);
     // U+0000 is removed first: Windows tools that write UTF-16 arrive with a
     // NUL after every ASCII character. Each counts as one saved byte.
     long nuls = 0;
@@ -549,7 +547,7 @@ public static class Hook {
 
   static bool ToolOk(string t) {
     if (t == "" || t == "Read" || t == "Edit" || t == "Write" || t == "MultiEdit" || t == "NotebookEdit" || t == "NotebookRead") return false;
-    string list = Env("SKINFLINT_TOOLS");
+    string list = (Environment.GetEnvironmentVariable("SKINFLINT_TOOLS") ?? "");
     if (list != "") {
       foreach (string x in list.Split(',')) if (Trim(x) == t) return true;
       return false;
@@ -630,7 +628,7 @@ public static class Hook {
   // ---------- dedup (4.5) ----------
 
   static bool Dedup(string unit, string[] nw) {
-    if (Env("SKINFLINT_DEDUP") == "0" || Sid == "" || Tuid == "") return false;
+    if ((Environment.GetEnvironmentVariable("SKINFLINT_DEDUP") ?? "") == "0" || Sid == "" || Tuid == "") return false;
     if (unit.Length < 2048 || unit.Length > 1048576) return false;
     string p = Sess + "/" + Sid + "." + SafeTool + ".last";
     string raw = ReadFile(p) ?? "";
@@ -884,7 +882,7 @@ public static class Hook {
   }
 
   static string SpillNow(string orig, int slot) {
-    if (Env("SKINFLINT_SPILL") == "0" || Tuid == "") return "";
+    if ((Environment.GetEnvironmentVariable("SKINFLINT_SPILL") ?? "") == "0" || Tuid == "") return "";
     if (Secret1.IsMatch(orig) || Secret2.IsMatch(Lower(orig))) return " Full text not saved: it looks like it holds a credential";
     if (!CanSpill) return "";
     string p = SpillDir + "/" + SafeTool + "-" + Tuid + "-" + slot + ".txt";
