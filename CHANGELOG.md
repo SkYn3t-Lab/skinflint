@@ -3,6 +3,13 @@
 Each version is the release of the same number on GitHub. Versions before
 0.5.1 were published as commits on `main` only, with no tag or release.
 
+## 0.5.4
+
+- Windows: the exe the plugin builds on first use is named by the plugin
+  version (`skinflint-0.5.4.exe`) instead of 12 hex digits of its source's
+  hash, which the Claude plugin directory may read as a credential. An updated
+  plugin still never runs an older exe. Behavior is unchanged.
+
 ## 0.5.3
 
 - Windows: every environment variable is read by its literal name. One

@@ -1,6 +1,6 @@
 #!/bin/sh
-# Stamps the Windows build id (first 12 hex digits of the SHA-256 of
-# hooks/win/skinflint.cs) into hooks/win/run.ps1, writes the hook lines of
+# Stamps the plugin version into hooks/win/run.ps1 as the name of the
+# Windows exe (skinflint-<version>.exe), writes the hook lines of
 # .claude-plugin/plugin.json, and embeds hooks/lib/skinflint.awk in
 # hooks/run.sh. Run after any change to the C# or the awk source; the golden
 # tests (skinflint-tests) fail while the stamp is stale.
@@ -9,9 +9,10 @@
 #   sh tools/stamp.sh --line HOOK  print one hook line as Claude Code runs it
 set -eu
 cd "$(dirname "$0")/.."
-if command -v sha256sum >/dev/null 2>&1; then sum=$(sha256sum hooks/win/skinflint.cs)
-else sum=$(shasum -a 256 hooks/win/skinflint.cs); fi
-id=$(printf '%s' "$sum" | cut -c1-12)
+# The version names the exe Windows builds, so an updated plugin never runs
+# the exe of an older one: raise it with every release (the release refuses a
+# version that is already tagged).
+version=0.5.4
 
 # One hook line serves every platform. Claude Code runs it with sh (Git Bash
 # on Windows), or with PowerShell on Windows without Git Bash.
@@ -31,7 +32,7 @@ id=$(printf '%s' "$sum" | cut -c1-12)
 #        apply. Only when the exe is not built yet does line 7 run, which
 #        builds it and runs the hook.
 line() {
-  exe="\${CLAUDE_PLUGIN_DATA}/skinflint-$id.exe"
+  exe="\${CLAUDE_PLUGIN_DATA}/skinflint-$version.exe"
   printf '%s\n' '{ true "\" <# "; } >/dev/null'
   printf '%s\n' "[ -f \"$exe\" ] && exec \"$exe\" $1"
   printf '%s\n' "case \${OSTYPE:-} in msys*|cygwin*) exec powershell -NoProfile -ExecutionPolicy Bypass -File \"\${CLAUDE_PLUGIN_ROOT}/hooks/win/run.ps1\" $1 ;; esac"
@@ -51,7 +52,7 @@ trap 'rm -f "$tmp" "$tmp.ps1" "$tmp.sh"' EXIT
 cat > "$tmp" <<EOF
 {
   "name": "skinflint",
-  "version": "0.5.3",
+  "version": "$version",
   "description": "Short answers, minimal code and shorter tool output for Claude Code, with nothing to install: POSIX sh and awk on Linux and macOS, a self-built exe on Windows.",
   "author": {
     "name": "Gr3yF0x87",
@@ -106,7 +107,7 @@ cat > "$tmp" <<EOF
   }
 }
 EOF
-sed "s/skinflint-[A-Za-z0-9]*\\.exe'/skinflint-$id.exe'/" hooks/win/run.ps1 > "$tmp.ps1"
+sed "s/skinflint-[A-Za-z0-9.]*\\.exe'/skinflint-$version.exe'/" hooks/win/run.ps1 > "$tmp.ps1"
 # hooks/run.sh with the awk program between its two marker lines: one
 # single-quoted shell string, so every apostrophe in the source becomes '\''.
 # skinflint: the program is one argument to awk, and Linux allows 128 KiB per
@@ -134,4 +135,4 @@ fi
 cp "$tmp" .claude-plugin/plugin.json
 cp "$tmp.ps1" hooks/win/run.ps1
 cp "$tmp.sh" hooks/run.sh
-echo "stamped $id"
+echo "stamped $version"

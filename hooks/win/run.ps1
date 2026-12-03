@@ -1,12 +1,12 @@
 # Builds skinflint.exe with the csc.exe that ships with the .NET Framework,
 # then runs one hook with it. The hook line runs this only when the exe does
 # not exist yet (its first run, or the first after an update); otherwise it
-# loads the exe itself. Git Bash hands off here the same way (hooks/run.sh). BUILD is stamped by tools/stamp.sh from the source's hash, so an
+# loads the exe itself. Git Bash hands off here the same way (hooks/run.sh). tools/stamp.sh names the exe by the plugin version, so an
 # updated plugin never runs an old exe.
 $sfHook = $args[0]
 $sfData = $env:CLAUDE_PLUGIN_DATA
 if (-not $sfData) { $sfData = $env:LOCALAPPDATA + '\skinflint' }
-$sfExe = $sfData + '\skinflint-4c9f1367338c.exe'
+$sfExe = $sfData + '\skinflint-0.5.4.exe'
 if (-not [IO.File]::Exists($sfExe)) {
   $sfCsc = Join-Path $env:WINDIR 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
   if (-not [IO.File]::Exists($sfCsc)) { $sfCsc = Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319\csc.exe' }
