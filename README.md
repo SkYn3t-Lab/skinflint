@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/SkYn3t-Lab/skinflint-tests/main/assets/skinflint-header.jpg" alt="Skinflint: a grey fox in spectacles and a patched coat inspecting a coin at a desk stacked with coins and jars" width="100%">
+  <img src="https://raw.githubusercontent.com/SkYn3t-Lab/skinflint-tests/main/assets/skinflint-header.jpg" alt="Skinflint: a gray fox in spectacles and a patched coat inspecting a coin at a desk stacked with coins and jars" width="100%">
 </p>
 
 <p align="center">
@@ -76,7 +76,7 @@ Use `pop` for the common "set aside, then resume" case, and `apply` when you wan
 | **Tool output** | Build logs, test runs, stack traces and listings read into context and billed again every turn | Cleaned and cut before Claude reads it; errors kept; the full text saved to a file |
 
 ```mermaid
-%%{init: {"flowchart": {"curve": "basis", "wrappingWidth": 320}}}%%
+%%{init: {"flowchart": {"wrappingWidth": 320}}}%%
 flowchart LR
     S(["Session start"]) -->|the rules, once| M(["Claude"])
     U(["Every prompt"]) -->|two-word marker| M
@@ -85,7 +85,6 @@ flowchart LR
     T -->|raw output| C["skinflint:<br/>clean, fold, cut, save"]
     C -->|same shape, far smaller| M
     R["Read / Edit / Write"] -.->|never touched| M
-    linkStyle default interpolate basis
     style M fill:#0B0F14,stroke:#1FE0C4,color:#e6edf3
     style C fill:#0B0F14,stroke:#E040FB,color:#e6edf3
     style R fill:#1f1f1f,stroke:#6e7681,color:#c9d1d9
@@ -135,18 +134,18 @@ and every MCP tool:
 
 | Noise | Becomes |
 |---|---|
-| Colour codes, trailing spaces, blank-line runs | removed |
+| Color codes, trailing spaces, blank-line runs | removed |
 | Progress bars redrawn with `\r` | only the final state |
 | The same line repeated | one line + "repeated N more times" |
 | Log lines that differ only in their timestamp | first, a count, last |
 | 40-frame stack traces (JavaScript, Java, C#, Python, gdb) | first 3 and last 2 frames |
 | Hundreds of passing tests (Jest, Go, pytest, TAP, "PASS") | first, a count, last; failures always kept |
-| A 500 KB line of minified JSON | its head and tail |
+| A 500 KB line of minified JSON | its head and tail, with the full text saved |
 | Windows UTF-16 output (a NUL after every letter) | plain text |
 | Still over 8 KB | first 60 and last 40 lines, plus the first 12 error lines from the middle with one line of context each |
 | The exact same output as last time | a one-line note and its first lines |
 
-- **Nothing is lost.** Whenever lines are cut, the full text is saved to a file
+- **Nothing is lost.** Whenever anything is cut, the full text is saved to a file
   and the note tells Claude where, so it searches the file instead of running
   the command again.
 - **Knows an error from a success.** "0 errors", "no failures" and
@@ -627,7 +626,7 @@ powershell -ExecutionPolicy Bypass -File skinflint-tests\tests\golden.ps1     # 
 ```
 
 Both test the plugin in `../skinflint`; set `PLUGIN_ROOT` to test another copy.
-`tests/cases/` holds one case per behaviour in SPEC.md, each with its input,
+`tests/cases/` holds one case per behavior in SPEC.md, each with its input,
 expected output and expected files on disk. `golden.sh` runs every case through
 the real hook line; `golden.ps1` runs it through the Windows program. Both pass
 on dash, bash and busybox `sh`, with mawk, gawk, BWK awk and busybox awk, and on

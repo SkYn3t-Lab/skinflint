@@ -48,7 +48,7 @@ One finding per line, largest saving first, no introduction:
 path:line  code|prose  what is excess -> what replaces it (about N lines)
 ```
 
-Mark a finding `(verify)` when removing it could change behaviour you cannot
+Mark a finding `(verify)` when removing it could change behavior you cannot
 confirm from what you read. Prefer a few certain findings to many guesses.
 Finish with two lines: the counts by kind with the rough total removable, and
 the single largest cut.

@@ -799,6 +799,8 @@ function dedup(unit,   p, raw, nl, prevId, n, lines, i, k, out) {
 
 function pipeline(t, slot,   n) {
   if (length(t) <= 1024) return t
+  SP_SLOT = slot
+  SP_DONE = 0
   if (VIEW) {
     if (length(t) <= MAX + int(MAX / 2)) return t
     n = lines_of(t, LN)
@@ -928,12 +930,17 @@ function passes(t,   n, L, i, j, k, out, r) {
   return join(out, 1, k, "\n")
 }
 
-function longlines(t,   n, L, i, h, z, hit) {
+# The first cut saves the original slot (4.4) unless it is already saved, and
+# its marker says where.
+function longlines(t,   n, L, i, h, z, hit, s) {
   n = lines_of(t, L)
   hit = 0
   for (i = 1; i <= n; i++) if (length(L[i]) > 4096) {
     h = head_bytes(L[i], 2048); z = tail_bytes(L[i], 512)
-    L[i] = h " [skinflint: " (length(L[i]) - length(h) - length(z)) " bytes cut from this line] " z
+    s = ""
+    if (!hit && !SP_DONE) s = spill(ORIG, SP_SLOT)
+    if (s != "") s = "." s
+    L[i] = h " [skinflint: " (length(L[i]) - length(h) - length(z)) " bytes cut from this line" s "] " z
     hit = 1
   }
   return hit ? join(L, 1, n, "\n") : t
@@ -996,7 +1003,14 @@ function cut_bytes(t, orig, slot,   saved, x, h, z) {
   return h "\n[skinflint: cut " (length(t) - length(h) - length(z)) " bytes from the middle." saved "]\n" z
 }
 
-function spill(orig, slot,   p, lo) {
+# A slot is saved at most once; a later cut of the same slot reuses the note.
+function spill(orig, slot) {
+  if (!SP_DONE) SP_STR = spill_now(orig, slot)
+  SP_DONE = 1
+  return SP_STR
+}
+
+function spill_now(orig, slot,   p, lo) {
   if (ENVIRON["SKINFLINT_SPILL"] == "0" || TUID == "") return ""
   lo = tolower(orig)
   if (orig ~ SECRET1 || lo ~ SECRET2) return " Full text not saved: it looks like it holds a credential"

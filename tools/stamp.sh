@@ -51,7 +51,7 @@ trap 'rm -f "$tmp" "$tmp.ps1" "$tmp.sh"' EXIT
 cat > "$tmp" <<EOF
 {
   "name": "skinflint",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Short answers, minimal code and shorter tool output for Claude Code, with nothing to install: POSIX sh and awk on Linux and macOS, a self-built exe on Windows.",
   "author": {
     "name": "Gr3yF0x87",
@@ -119,6 +119,12 @@ sed "s/skinflint-[A-Za-z0-9]*\\.exe'/skinflint-$id.exe'/" hooks/win/run.ps1 > "$
   printf "'\n"
   sed -n '/^# END skinflint\.awk$/,$p' hooks/run.sh
 } > "$tmp.sh"
+
+# CHANGELOG.md starts with this version's entry: the release takes its notes
+# from it, so a version is never stamped without one.
+v=$(sed -n 's/^  "version": "\(.*\)",$/\1/p' "$tmp")
+top=$(sed -n 's/^## //p' CHANGELOG.md | head -n 1)
+[ -n "$v" ] && [ "$top" = "$v" ] || { echo "CHANGELOG.md starts with '$top', not version $v" >&2; exit 1; }
 
 if [ "${1:-}" = --check ]; then
   cmp -s "$tmp" .claude-plugin/plugin.json && cmp -s "$tmp.ps1" hooks/win/run.ps1 && cmp -s "$tmp.sh" hooks/run.sh && exit 0

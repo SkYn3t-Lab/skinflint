@@ -1,4 +1,4 @@
-# skinflint behaviour specification
+# skinflint behavior specification
 
 This file is the contract. There are two implementations, POSIX sh + awk
 (`hooks/*.sh`, `hooks/lib/*.awk`) and C# (`hooks/win/skinflint.cs`), and
@@ -275,7 +275,10 @@ lines]`, the last. N is the run length minus 2.
 
 A line longer than 4096 bytes keeps its first 2048 and last 512 bytes, with
 ` [skinflint: N bytes cut from this line] ` (with those surrounding spaces)
-between them.
+between them. At the first line cut, if the slot has not been saved yet, the
+original slot is saved to a spill file (4.4), and when SAVED (4.2.8) is not
+empty that first marker reads ` [skinflint: N bytes cut from this line.` +
+SAVED + `] `. A slot already saved by 4.2.7 gets no note in its line markers.
 
 #### 4.2.7 Cut by lines
 
@@ -323,7 +326,9 @@ its first 300 bytes plus `...`.
 
 ### 4.4 Spill
 
-The spill file is written unless `SKINFLINT_SPILL=0`, the payload has no
+A slot is saved at most once: a later step that saves the same slot writes
+nothing and uses the same SAVED. The spill file is written unless
+`SKINFLINT_SPILL=0`, the payload has no
 usable `tool_use_id` (non-empty after sanitising), or the original slot
 matches any of the patterns below, which look like credentials. The file
 holds the original slot bytes exactly. PATH is the absolute path of the
@@ -434,7 +439,7 @@ show code, reply with it and create no file unless the user named one.` when
 ` Code, commit messages and security warnings stay in full sentences. Apply
 these rules at once, without weighing them.`
 
-## 7. Failure behaviour
+## 7. Failure behavior
 
 A hook never exits non-zero and never writes to stderr unless
 `SKINFLINT_DEBUG=1`. Unreadable input, a parse error, an unexpected shape,

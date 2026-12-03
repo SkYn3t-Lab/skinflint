@@ -37,6 +37,10 @@ public static class Hook {
   static int CfgProse = -1, CfgCode = -1, Max, Head, Tail, NS;
   static bool Prose, Code, View, CanWrite, CanSpill, Spilled, RChanged;
   static string Rescue;
+  // The slot being trimmed, its original text, and whether it has been saved (4.4).
+  static string SpOrig, SpStr;
+  static int SpSlot;
+  static bool SpDone;
   static Node Root;
   static readonly List<Node> Slot = new List<Node>();
   static readonly Dictionary<Node, string> NewOf = new Dictionary<Node, string>();
@@ -647,6 +651,9 @@ public static class Hook {
 
   static string Pipeline(string t, int slot) {
     if (t.Length <= 1024) return t;
+    SpSlot = slot;
+    SpOrig = t;
+    SpDone = false;
     if (View) {
       if (t.Length <= Max + Max / 2) return t;
       LN = Lines(t);
@@ -804,12 +811,16 @@ public static class Hook {
     return string.Join("\n", o.ToArray());
   }
 
+  // The first cut saves the original slot (4.4) unless it is already saved, and
+  // its marker says where.
   static string LongLines(string t) {
     string[] L = Lines(t);
     bool hit = false;
     for (int i = 0; i < L.Length; i++) if (L[i].Length > 4096) {
       string h = HeadBytes(L[i], 2048), z = TailBytes(L[i], 512);
-      L[i] = h + " [skinflint: " + (L[i].Length - h.Length - z.Length) + " bytes cut from this line] " + z;
+      string s = !hit && !SpDone ? Spill(SpOrig, SpSlot) : "";
+      if (s != "") s = "." + s;
+      L[i] = h + " [skinflint: " + (L[i].Length - h.Length - z.Length) + " bytes cut from this line" + s + "] " + z;
       hit = true;
     }
     return hit ? string.Join("\n", L) : t;
@@ -865,7 +876,14 @@ public static class Hook {
   static Regex _Secret1; static Regex Secret1 { get { return _Secret1 ?? (_Secret1 = new Regex(@"-----BEGIN [A-Z ]*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22}|xox[abprs]-[A-Za-z0-9-]{10}|sk-[A-Za-z0-9_-]{20}", O)); } }
   static Regex _Secret2; static Regex Secret2 { get { return _Secret2 ?? (_Secret2 = new Regex(@"(password|passwd|secret|token|api[_-]?key)[""']?[ \t]*[:=][ \t]*[""']?[^ \t""']{8}|authorization:[ \t]*bearer[ \t]+[^ \t]{16}", O)); } }
 
+  // A slot is saved at most once; a later cut of the same slot reuses the note.
   static string Spill(string orig, int slot) {
+    if (!SpDone) SpStr = SpillNow(orig, slot);
+    SpDone = true;
+    return SpStr;
+  }
+
+  static string SpillNow(string orig, int slot) {
     if (Env("SKINFLINT_SPILL") == "0" || Tuid == "") return "";
     if (Secret1.IsMatch(orig) || Secret2.IsMatch(Lower(orig))) return " Full text not saved: it looks like it holds a credential";
     if (!CanSpill) return "";
