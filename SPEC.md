@@ -121,7 +121,7 @@ skinflint off (`{ "defaultMode": "off" }`) or drop one section.
 | `SKINFLINT_COMPRESS=0` | PostToolUse does nothing |
 | `SKINFLINT_DEDUP=0` | no dedup |
 | `SKINFLINT_SPILL=0` | no spill files |
-| `SKINFLINT_TOOLS` | comma-separated tool names that replace the default list in 5.1 |
+| `SKINFLINT_TOOLS` | comma-separated tool names that replace the default list in 4.1 |
 | `SKINFLINT_MAX_BYTES` | elide threshold, default 8000 |
 | `SKINFLINT_HEAD_LINES` | default 60 |
 | `SKINFLINT_TAIL_LINES` | default 40 |

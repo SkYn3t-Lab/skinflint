@@ -3,6 +3,14 @@
 Each version is the release of the same number on GitHub. Versions before
 0.5.1 were published as commits on `main` only, with no tag or release.
 
+## 0.5.2
+
+- SPEC.md: `SKINFLINT_TOOLS` now points to section 4.1 for the default tool
+  list, not 5.1 (issue #1).
+- A new test holds that an MCP tool result made of one long line, such as a
+  page fetched as JSON, gets a spill file when it is cut (issue #1, fixed by
+  0.5.1).
+
 ## 0.5.1
 
 - A line over 4096 bytes that is cut now keeps the full text: the first cut
